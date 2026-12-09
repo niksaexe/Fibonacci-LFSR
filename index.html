@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Fibonacci LFSR — 8-битов регистър</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="js/core.js"></script>
+  <script defer src="js/presets.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⊕</span><div>Fibonacci <strong>LFSR</strong></div></div>
+    <div class="header-meta"><span class="version">8 BIT / GF(2)</span></div>
+  </header>
+  <main>
+    <div class="intro"><h1>8-битов регистър</h1></div>
+    <div class="workspace">
+      <aside class="panel settings" aria-labelledby="settings-title">
+        <div class="panel-heading"><h2 id="settings-title">Настройки</h2><span class="section-number">01</span></div>
+        <fieldset id="configuration"><legend class="sr-only">Конфигурация на регистъра</legend>
+          <label for="preset">Готов пример</label><select id="preset"><option value="maximum">Максимален период</option><option value="short">Кратък цикъл</option><optgroup label="Гранични случаи"><option value="zero">Нулево състояние</option><option value="transient">Преход към нула</option></optgroup><option value="custom" disabled>Собствена конфигурация</option></select>
+          <div class="field-title">Коефициенти на полинома</div>
+          <p class="help">Всеки aᵢ избира бит bᵢ за XOR.</p>
+          <div class="coefficients"><span class="fixed-term">x⁸ <small>фиксиран</small></span><div id="coefficient-controls"></div></div>
+          <div class="polynomial-preview" id="draft-polynomial"></div>
+          <label for="seed">Начално състояние <span class="muted">/ seed</span></label>
+          <input id="seed" class="binary-input" value="00000001" maxlength="12" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="seed-help seed-error">
+          <p id="seed-help" class="help">8 бита, включително 00000000.<br>Членът „1“ избира b0; не добавя единица.</p>
+          <p id="seed-error" class="error" role="alert"></p>
+          <div class="apply-row"><button id="apply" class="button accent">Приложи</button><button id="discard" class="button subtle">Откажи</button></div>
+        </fieldset>
+        <p id="draft-status" class="draft-status">Настройките са приложени.</p>
+        <div class="convention"><span>НАШАТА КОНВЕНЦИЯ</span><p>Изместване надясно →<br>Изход: старият b0<br>Обратна връзка: вход в b7</p></div>
+      </aside>
+      <section class="panel simulation" aria-labelledby="simulation-title">
+        <div class="panel-heading"><h2 id="simulation-title">Регистърът в действие</h2><span id="mode" class="status">Готов</span></div>
+        <div class="applied-config"><span id="applied-polynomial"></span><span id="applied-mask" class="mono muted"></span></div>
+        <div class="state-bar"><div><span class="label">ТЕКУЩО СЪСТОЯНИЕ</span><strong id="current-state" class="mono">00000001</strong></div><div class="step-count"><span class="label">СТЪПКА</span><strong id="step-count">0</strong></div></div>
+        <div class="diagram-scroll" tabindex="0" aria-label="Схема на осембитовия регистър; при нужда превъртете хоризонтално">
+          <div class="diagram" id="diagram">
+            <svg viewBox="0 0 760 270" role="img" aria-labelledby="diagram-title diagram-summary">
+              <title id="diagram-title">Fibonacci LFSR с един общ XOR възел</title><desc id="diagram-summary"></desc>
+              <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="currentColor"/></marker></defs>
+              <g class="signal"><path id="feedback-path" d="M44 92 V158 H97" marker-end="url(#arrow)"/><g id="tap-lines"></g><circle cx="44" cy="70" r="22"/><text x="44" y="78" class="xor-symbol">⊕</text></g>
+              <g class="shift-lines" id="shift-lines"></g>
+              <g class="output-signal"><path d="M663 158 H700" marker-end="url(#arrow)"/><circle cx="720" cy="158" r="20"/><text id="diagram-output" x="720" y="165">1</text><text x="713" y="201" class="diagram-small">изход b0</text></g>
+              <text x="102" y="28" class="diagram-small">ОБЩА ОБРАТНА ВРЪЗКА · XOR</text><text id="diagram-feedback" x="44" y="194" class="feedback-digit">1</text><text x="44" y="215" class="diagram-small">вход b7</text><text x="380" y="250" class="diagram-small">ПОСОКА НА ИЗМЕСТВАНЕ →</text>
+            </svg>
+            <div class="register" id="register"></div>
+          </div>
+        </div>
+        <div class="legend"><span><i class="tap-key">●</i> Избран за XOR</span><span><i class="output-key">↗</i> Изходен бит</span><span>⊕ Събиране по модул 2</span></div>
+        <div class="transport"><button id="play" class="button accent">▶ Пусни</button><button id="pause" class="button">Ⅱ Пауза</button><button id="step" class="button">→ Стъпка</button><button id="reset" class="button subtle" title="Върни приложеното начално състояние">↺ В началото</button></div>
+        <div class="secondary-controls"><button id="explain" class="text-button">⊕ Обясни стъпката</button><label for="speed">Скорост <input id="speed" type="range" min="0.5" max="4" step="0.5" value="1"><output id="speed-value" for="speed">1 стъпка/s</output></label></div>
+        <div class="calculation"><span id="calculation-label" class="label">СЛЕДВАЩА СТЪПКА</span><p id="xor-expression" class="mono"></p><p id="transition-preview" class="help"></p></div>
+        <div id="guided" class="guided" hidden><div class="guided-header"><span id="guided-counter" class="eyebrow"></span><h3 id="guided-title"></h3></div><p id="guided-text"></p><div class="button-row"><button id="continue" class="button accent">Продължи</button><button id="cancel-explanation" class="button subtle">Отмени</button></div></div>
+        <p id="last-transition" class="last-transition">Няма извършена стъпка. S₀ = 00000001.</p>
+      </section>
+      <aside class="panel results" aria-labelledby="results-title">
+        <div class="panel-heading"><h2 id="results-title">Анализ на периода</h2><span class="section-number">03</span></div>
+        <p class="help">Проверка на приложените настройки, независима от симулацията.</p>
+        <button id="analyze" class="button full">Провери периода ↗</button>
+        <p id="analysis-config" class="help mono"></p>
+        <div class="metric"><span>Период на избрания seed <b>λ</b></span><strong id="cycle-length">—</strong></div>
+        <dl class="analysis-details"><div><dt>Преходен участък μ</dt><dd id="transient-length">—</dd></div><div><dt>Уникални състояния</dt><dd id="unique-states">—</dd></div><div><dt>Повторено състояние</dt><dd id="repeated-state" class="mono">—</dd></div></dl>
+        <div class="polynomial-result"><span class="label">ОЦЕНКА НА ПОЛИНОМА</span><strong id="polynomial-verdict">Не е проверен</strong><p id="polynomial-note" class="help">Максимум: 255 при ненулево начално състояние. Референтен seed: 00000001.</p></div>
+        <p id="cycle-notice" class="cycle-notice" hidden></p>
+        <p class="learning-note">Линеен и предвидим: максималният период не означава криптографска сигурност.</p>
+      </aside>
+    </div>
+    <section class="panel output-panel"><div class="output-heading"><h2>Изходна последователност</h2><span id="output-count" class="mono muted">0 бита</span></div><p id="output-bits" class="mono output-bits">Изходните битове ще се появят тук, от първия към последния.</p></section>
+    <details class="panel history-panel" id="history-panel"><summary><span>История на преходите <span id="history-count" class="count-badge">0</span></span><span class="muted">Разгъни / свий ↓</span></summary><div class="history-content"><div class="history-tools"><p id="initial-state" class="mono"></p><div class="button-row"><button id="export" class="button subtle">↓ CSV</button><button id="print" class="button subtle">Печат</button></div></div><p id="history-cycle" class="help"></p><div class="table-scroll"><table><caption class="sr-only">Всички завършени преходи до първото повторение</caption><thead><tr><th scope="col">Стъпка</th><th scope="col">Преди</th><th scope="col">Feedback</th><th scope="col">Изход</th><th scope="col">След</th></tr></thead><tbody id="history-body"></tbody></table></div><p id="history-empty" class="help">Все още няма завършени преходи.</p></div></details>
+    <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </main>
+</body>
+</html>
